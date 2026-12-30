@@ -32,8 +32,8 @@ Everything is installed for your user, so it applies in all your projects:
 
 | Tool | Installed to |
 | ---- | ------------ |
-| Claude Code | `~/.claude/skills/<name>/SKILL.md` (Cursor and OpenCode also load skills from this folder) |
-| OpenCode | `~/.config/opencode/skills/<name>/SKILL.md` (takes precedence over `~/.claude/skills/`) |
+| Claude Code | `~/.claude/skills/<name>/SKILL.md` |
+| OpenCode | `~/.config/opencode/skills/<name>/SKILL.md` |
 | Cursor | `~/.cursor/rules/<name>.mdc` |
 
 To see all the commands, run `just help`. To see which skills the repository contains, run `just list`. To print one tool's version of a skill without installing it, run for example `just render cursor ml-code-review`.
