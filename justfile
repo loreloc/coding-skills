@@ -1,138 +1,105 @@
-# Installs or uninstalls the skills (Claude Code, OpenCode) and Cursor rules of this repository for
-# the current user. Run it from anywhere inside the repository. Works on Linux and macOS.
+# Generates the skills of this repository for Claude Code, OpenCode, and Cursor (with render.sh), and
+# installs or uninstalls them for the current user. Run it from anywhere inside the repository. Works
+# on Linux and macOS.
 #
-#   .claude/skills/<name>/  ->  ~/.claude/skills/<name>/   (Claude Code; Cursor also loads it)
-#   .opencode/skills/<name>/  ->  ~/.config/opencode/skills/<name>/   (OpenCode; skills identical to
-#                                 the Claude Code ones are symlinks, installed as regular files)
-#   .cursor/rules/*.mdc     ->  ~/.cursor/rules/           (Cursor user rule files, local to this machine)
+#   skills/<name>.md  ->  ~/.claude/skills/<name>/SKILL.md            (Claude Code)
+#                     ->  ~/.config/opencode/skills/<name>/SKILL.md   (OpenCode)
+#                     ->  ~/.cursor/rules/<name>.mdc                  (Cursor)
 #
 # `install` and `uninstall` act on all tools; the -claude, -opencode, and -cursor variants on one.
 
-export REPO_DIR := justfile_directory()
-export SKILLS_SRC := REPO_DIR / ".claude/skills"
-export OPENCODE_SKILLS_SRC := REPO_DIR / ".opencode/skills"
-export RULES_SRC := REPO_DIR / ".cursor/rules"
-export SKILLS_DEST := env("HOME") / ".claude/skills"
-export RULES_DEST := env("HOME") / ".cursor/rules"
+export SKILLS_SRC := justfile_directory() / "skills"
+export RENDER := justfile_directory() / "render.sh"
+export CLAUDE_DEST := env("HOME") / ".claude/skills"
+export CURSOR_DEST := env("HOME") / ".cursor/rules"
 
 # OpenCode follows XDG_CONFIG_HOME and treats an empty value as unset
 xdg_config := env("XDG_CONFIG_HOME", "")
 config_home := if xdg_config == "" { env("HOME") / ".config" } else { xdg_config }
-export OPENCODE_SKILLS_DEST := config_home / "opencode/skills"
+export OPENCODE_DEST := config_home / "opencode/skills"
 
-# List the available recipes
-default:
+# Show the available recipes
+help:
     @just --justfile "{{ justfile() }}" --list
 
-# List the skills and rules available in this repository
+# List the skills available in this repository, with the tldr of each
 list:
     #!/usr/bin/env bash
     set -euo pipefail
-    names="$(
-      for skill in "$SKILLS_SRC"/*/SKILL.md "$OPENCODE_SKILLS_SRC"/*/SKILL.md; do
-        [ -f "$skill" ] && basename "$(dirname "$skill")"
-      done
-      for rule in "$RULES_SRC"/*.mdc; do
-        [ -f "$rule" ] && basename "$rule" .mdc
-      done
-      true
-    )"
-
-    if [ -z "$names" ]; then
-      echo "No skills or rules found under $REPO_DIR" >&2
-      exit 1
-    fi
-
-    printf '%-30s %-8s %-10s %s\n' NAME CLAUDE OPENCODE CURSOR
-    sort -u <<< "$names" | while IFS= read -r name; do
-      claude=no; [ ! -f "$SKILLS_SRC/$name/SKILL.md" ] || claude=yes
-      opencode=no; [ ! -f "$OPENCODE_SKILLS_SRC/$name/SKILL.md" ] || opencode=yes
-      cursor=no; [ ! -f "$RULES_SRC/$name.mdc" ] || cursor=yes
-      printf '%-30s %-8s %-10s %s\n' "$name" "$claude" "$opencode" "$cursor"
+    for skill in "$SKILLS_SRC"/*.md; do
+      [ -f "$skill" ] || continue
+      tldr="$(awk '/^tldr:/ { sub(/^tldr: */, ""); print; exit }' "$skill")"
+      printf '%-20s %s\n' "$(basename "$skill" .md)" "$tldr"
     done
 
-# Install the skills and the Cursor rules for all tools, replacing existing copies
+# Print the version of a skill for one tool (claude, opencode, or cursor)
+render $tool $name:
+    @"$RENDER" "$tool" "$name"
+
+# Install the skills for all tools, replacing existing copies
 install: install-claude install-opencode install-cursor
 
-# Install only the Claude Code skills (Cursor also loads them from ~/.claude/skills)
-install-claude: (_install-skills SKILLS_SRC SKILLS_DEST)
+# Install only the Claude Code skills (Cursor and OpenCode also load them from ~/.claude/skills)
+install-claude: (_install "claude" CLAUDE_DEST)
     @echo "Note: restart Claude Code if ~/.claude/skills did not exist when your session started."
 
 # Install only the OpenCode skills
-install-opencode: (_install-skills OPENCODE_SKILLS_SRC OPENCODE_SKILLS_DEST)
-
-_install-skills $src $dest:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    installed=0
-    for skill in "$src"/*/; do
-      skill="${skill%/}"
-      [ -f "$skill/SKILL.md" ] || continue
-      name="$(basename "$skill")"
-      mkdir -p "$dest"
-      rm -rf "${dest:?}/$name"
-      cp -RL "$skill" "$dest/$name"  # -L: copy the files behind symlinked skills
-      echo "Installed skill: $name -> $dest/$name"
-      installed=$((installed + 1))
-    done
-    if [ "$installed" -eq 0 ]; then
-      echo "Nothing to install: no <name>/SKILL.md found under $src" >&2
-      exit 1
-    fi
+install-opencode: (_install "opencode" OPENCODE_DEST)
 
 # Install only the Cursor rules
-install-cursor:
+install-cursor: (_install "cursor" CURSOR_DEST)
+    @echo "Note: Cursor rules in ~/.cursor/rules stay on this machine and do not sync."
+
+# Everything is generated before anything is replaced, so an invalid source leaves existing copies alone
+_install $tool $dest:
     #!/usr/bin/env bash
     set -euo pipefail
-    installed=0
-    for rule in "$RULES_SRC"/*.mdc; do
-      [ -f "$rule" ] || continue
-      mkdir -p "$RULES_DEST"
-      cp -f "$rule" "$RULES_DEST/"
-      echo "Installed rule: $(basename "$rule") -> $RULES_DEST/"
-      installed=$((installed + 1))
+    generated="$(mktemp -d)"
+    trap 'rm -rf "$generated"' EXIT
+    for skill in "$SKILLS_SRC"/*.md; do
+      if [ ! -f "$skill" ]; then
+        echo "Nothing to install: no .md files found under $SKILLS_SRC" >&2
+        exit 1
+      fi
+      name="$(basename "$skill" .md)"
+      if [ "$tool" = cursor ]; then
+        target="$generated/$name.mdc"
+      else
+        mkdir "$generated/$name"
+        target="$generated/$name/SKILL.md"
+      fi
+      "$RENDER" "$tool" "$name" > "$target"
     done
-    if [ "$installed" -eq 0 ]; then
-      echo "Nothing to install: no .mdc files found under $RULES_SRC" >&2
-      exit 1
-    fi
-    echo "Note: Cursor rules in ~/.cursor/rules stay on this machine and do not sync."
+    mkdir -p "$dest"
+    for item in "$generated"/*; do
+      target="${dest:?}/$(basename "$item")"
+      rm -rf "$target"
+      cp -R "$item" "$target"
+      echo "Installed for $tool: $target"
+    done
 
-# Uninstall this repository's skills and rules, leaving any others in place
+# Uninstall this repository's skills for all tools, leaving any others in place
 uninstall: uninstall-claude uninstall-opencode uninstall-cursor
 
 # Uninstall only the Claude Code skills
-uninstall-claude: (_uninstall-skills SKILLS_SRC SKILLS_DEST)
+uninstall-claude: (_uninstall CLAUDE_DEST "")
 
 # Uninstall only the OpenCode skills
-uninstall-opencode: (_uninstall-skills OPENCODE_SKILLS_SRC OPENCODE_SKILLS_DEST)
-
-_uninstall-skills $src $dest:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    removed=0
-    for skill in "$src"/*/; do
-      skill="${skill%/}"
-      [ -f "$skill/SKILL.md" ] || continue
-      target="${dest:?}/$(basename "$skill")"
-      [ -e "$target" ] || [ -L "$target" ] || continue
-      rm -rf "$target"
-      echo "Removed skill: $target"
-      removed=$((removed + 1))
-    done
-    [ "$removed" -gt 0 ] || echo "No skills from this repository are installed in $dest."
+uninstall-opencode: (_uninstall OPENCODE_DEST "")
 
 # Uninstall only the Cursor rules
-uninstall-cursor:
+uninstall-cursor: (_uninstall CURSOR_DEST ".mdc")
+
+_uninstall $dest $extension:
     #!/usr/bin/env bash
     set -euo pipefail
     removed=0
-    for rule in "$RULES_SRC"/*.mdc; do
-      [ -f "$rule" ] || continue
-      dest="${RULES_DEST:?}/$(basename "$rule")"
-      [ -e "$dest" ] || [ -L "$dest" ] || continue
-      rm -f "$dest"
-      echo "Removed rule: $dest"
+    for skill in "$SKILLS_SRC"/*.md; do
+      [ -f "$skill" ] || continue
+      target="${dest:?}/$(basename "$skill" .md)$extension"
+      [ -e "$target" ] || [ -L "$target" ] || continue
+      rm -rf "$target"
+      echo "Removed: $target"
       removed=$((removed + 1))
     done
-    [ "$removed" -gt 0 ] || echo "No Cursor rules from this repository are installed."
+    [ "$removed" -gt 0 ] || echo "Nothing from this repository is installed in $dest."

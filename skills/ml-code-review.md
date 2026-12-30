@@ -1,6 +1,7 @@
 ---
 name: ml-code-review
-description: Thorough, opinionated review of machine learning code, covering ML correctness (data leakage, wrong losses or metrics, train/eval mistakes, irreproducible runs), code quality, and how the code serves ML engineers, researchers, and contributors. Use this skill whenever the user asks to review, audit, critique, or assess the quality of code that trains, evaluates, or serves models or prepares their data, whether the target is a whole codebase, a subsystem, a file, a branch, a pull request, or uncommitted changes, in any ML framework (PyTorch, JAX, TensorFlow, scikit-learn, etc.), even if the user only says "review this" and the code is ML code. Do not use it for code with no machine learning in it.
+tldr: Review machine learning code for correctness, quality, and fit for its users
+description: Thorough, opinionated review of machine learning code, covering ML correctness (data leakage, wrong losses or metrics, train/eval mistakes, irreproducible runs), code quality, and how the code serves ML engineers, researchers, and contributors. Use whenever the user asks to review, audit, critique, or assess the quality of code that trains, evaluates, or serves models or prepares their data, whether the target is a whole codebase, a subsystem, a file, a branch, a pull request, or uncommitted changes, in any ML framework (PyTorch, JAX, TensorFlow, scikit-learn, etc.), even if the user only says "review this" and the code is ML code. Do not use for code with no machine learning in it.
 ---
 
 # ML Code Review
@@ -9,11 +10,16 @@ Perform a thorough, opinionated review of a machine learning codebase, or of the
 
 ## Scope
 
+<!-- tool: claude -->
 Requested target: "$ARGUMENTS"
 
 - If a target is given above, review only that. It can be a path or file pattern, a subsystem such as `data pipeline` or `training loop`, a branch, a pull request, or uncommitted changes.
 - If it's empty or an unfilled placeholder, review the target named in the user's message.
 - If there is no target in either place, review the entire codebase.
+<!-- else -->
+- If the user names a target (a path or file pattern, a subsystem such as `data pipeline` or `training loop`, a branch, a pull request, uncommitted changes), review only that.
+- Otherwise review the entire codebase.
+<!-- end -->
 
 For a diff, report issues the change introduces or makes worse, and read enough of the surrounding code to judge them. Mention older problems only if the change depends on them.
 

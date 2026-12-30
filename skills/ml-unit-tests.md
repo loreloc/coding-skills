@@ -1,7 +1,7 @@
 ---
-description: Rules for writing high-quality unit tests that specify one unit's behavior, stay isolated and deterministic, and don't break on harmless refactors, with guidance for machine learning, data, and scientific code. Apply every time unit tests are about to be written, whether or not the user asked for them. That includes whenever you implement a new function, class, module, feature, or bug fix and judge that it needs one or more unit tests (for example because it adds or changes behavior, the project has a test suite, or you would otherwise verify your work with tests), and whenever the user asks to write, add, update, fix, review, or improve tests, increase coverage, or do TDD. Fetch it before writing the first test, in any language or framework, even if the user never mentions testing.
-globs:
-alwaysApply: false
+name: ml-unit-tests
+tldr: Write focused, isolated unit tests, with guidance for machine learning code
+description: Rules for writing high-quality unit tests that specify one unit's behavior, stay isolated and deterministic, and don't break on harmless refactors, with guidance for machine learning, data, and scientific code. Use every time unit tests are about to be written, whether or not the user asked for them. That includes whenever you implement a new function, class, module, feature, or bug fix and judge that it needs one or more unit tests (for example because it adds or changes behavior, the project has a test suite, or you would otherwise verify your work with tests), and whenever the user asks to write, add, update, fix, review, or improve tests, increase coverage, or do TDD. Load before writing the first test, in any language or framework, even if the user never mentions testing.
 ---
 
 # ML Unit Tests

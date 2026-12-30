@@ -1,7 +1,7 @@
 ---
-description: Review of a repository's readiness for a high-quality open-source release, covering leaked secrets and private information in the history, licence, citation and credits, documentation, community guidelines, versioning, and tests. Apply whenever the user asks to review, audit, or prepare a repository for release, publication, or open-sourcing on GitHub or a similar platform, including making a private repository public or releasing the code of a paper, even if the user only asks "is this ready to publish?". Do not apply to reviews of the correctness or quality of the code itself.
-globs:
-alwaysApply: false
+name: open-source-review
+tldr: Check whether a repository is ready for an open-source release
+description: Review of a repository's readiness for a high-quality open-source release, covering leaked secrets and private information in the history, licence, citation and credits, documentation, community guidelines, versioning, and tests. Use whenever the user asks to review, audit, or prepare a repository for release, publication, or open-sourcing on GitHub or a similar platform, including making a private repository public or releasing the code of a paper, even if the user only asks "is this ready to publish?". Do not use to review the correctness or quality of the code itself.
 ---
 
 # Open-Source Review
